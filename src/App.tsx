@@ -13,6 +13,7 @@ import { SearchResultsView } from './components/SearchResultsView';
 import { TimetableBookingModal } from './components/TimetableBookingModal';
 import { RecentSearchesSheet } from './components/RecentSearchesSheet';
 import { DrawerModals } from './components/DrawerModals';
+import { ScheduleUpdateNotice } from './components/ScheduleUpdateNotice';
 import {
   BusFilterOption,
   BusService,
@@ -141,6 +142,10 @@ export default function App() {
               onChangeBusFilter={setBusFilter}
               onSearch={() => executeSearch()}
             />
+
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-12 sm:mt-14">
+              <ScheduleUpdateNotice />
+            </div>
 
             <HeritageCarousel
               onQuickAction={(qFrom, qTo, qFilter) =>

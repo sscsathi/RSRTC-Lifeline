@@ -17,6 +17,7 @@ import {
   getCityById,
   shiftIsoDate,
 } from '../data/rsrtcData';
+import { ScheduleUpdateNotice } from './ScheduleUpdateNotice';
 
 const FILTER_OPTIONS: BusFilterOption[] = [
   'All',
@@ -227,19 +228,41 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
             <div className="w-12 h-12 rounded-2xl bg-[#FDF2F6] text-[#D81B60] mx-auto flex items-center justify-center mb-3">
               <Bus className="w-6 h-6" />
             </div>
-            <h2 className="text-base font-bold text-slate-900">
-              No {busFilter} buses scheduled on this corridor
-            </h2>
-            <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-              Switch back to All bus classes to view Express, Deluxe, and Volvo services operating between {fromCity.name} and {toCity.name}.
-            </p>
-            <button
-              type="button"
-              onClick={() => onChangeBusFilter('All')}
-              className="mt-4 min-h-[42px] px-5 py-2 rounded-xl rsrtc-gradient text-white text-sm font-semibold cursor-pointer"
-            >
-              Show All Buses
-            </button>
+            {buses.length === 0 ? (
+              <>
+                <h2 className="text-base font-bold text-slate-900">
+                  No timetable entries available yet for {fromCity.name} → {toCity.name}
+                </h2>
+                <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                  We are actively expanding verified RSRTC schedules for this corridor.
+                </p>
+                <ScheduleUpdateNotice className="mt-5 max-w-2xl mx-auto" />
+                <button
+                  type="button"
+                  onClick={onBack}
+                  className="mt-5 min-h-[42px] px-5 py-2 rounded-xl rsrtc-gradient text-white text-sm font-semibold cursor-pointer"
+                >
+                  Back to Bus Search
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 className="text-base font-bold text-slate-900">
+                  No {busFilter} buses scheduled on this corridor
+                </h2>
+                <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                  Switch back to All bus classes to view Express, Deluxe, and Volvo services operating between {fromCity.name} and {toCity.name}.
+                </p>
+                <ScheduleUpdateNotice className="mt-5 max-w-2xl mx-auto" />
+                <button
+                  type="button"
+                  onClick={() => onChangeBusFilter('All')}
+                  className="mt-5 min-h-[42px] px-5 py-2 rounded-xl rsrtc-gradient text-white text-sm font-semibold cursor-pointer"
+                >
+                  Show All Buses
+                </button>
+              </>
+            )}
           </div>
         ) : (
           filteredAndSorted.map((bus) => {

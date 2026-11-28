@@ -43,7 +43,7 @@ export const HeritageCarousel: React.FC<HeritageCarouselProps> = ({ onQuickActio
   return (
     <section
       aria-label="RSRTC Heritage and Fleet Highlights"
-      className="max-w-5xl mx-auto px-4 sm:px-6 mt-14 sm:mt-16"
+      className="max-w-5xl mx-auto px-4 sm:px-6 mt-6 sm:mt-7"
     >
       <div
         onMouseEnter={() => setIsPaused(true)}
