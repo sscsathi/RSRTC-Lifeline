@@ -22,7 +22,11 @@ import {
   shiftIsoDate,
   findCityById,
 } from '../data/rsrtcData';
-import { QueryIntent, parseHinglishBusQuery } from '../utils/hinglishQueryParser';
+import {
+  QueryIntent,
+  parseHinglishBusQuery,
+  toLatinQueryText,
+} from '../utils/hinglishQueryParser';
 
 interface BrowserSpeechRecognitionAlternative {
   transcript: string;
@@ -245,9 +249,11 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
   };
 
   const applySmartQuery = (rawInput: string) => {
-    const trimmed = rawInput.trim();
+    const trimmed = toLatinQueryText(rawInput);
     if (!trimmed) {
-      setQueryFeedback('Type or speak a query like "Deeg se Mathura agli bus kab hai".');
+      setQueryFeedback(
+        'Type or speak a query like "Next bus Deeg to Mathura" or "Deeg se Mathura agli bus".'
+      );
       return;
     }
 
@@ -352,7 +358,7 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
     }
 
     setQueryFeedback(
-      'Could not match city names. Try "Deeg se Mathura agli bus" or "Alwar ke liye last bus".'
+      'Could not match city names. Try "Next bus Deeg to Mathura" or "Alwar ke liye last bus".'
     );
   };
 
@@ -375,23 +381,24 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
 
     if (!SpeechRec) {
       setQueryFeedback(
-        'Voice input is not supported in this browser. Type your Hindi/Hinglish query in the box.'
+        'Voice input is not supported in this browser. Type your English or Hinglish query in the box.'
       );
       return;
     }
 
     try {
       const recognition = new SpeechRec();
-      recognition.lang = 'hi-IN';
+      recognition.lang = 'en-IN';
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
 
       recognition.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        const rawTranscript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        const latinTranscript = toLatinQueryText(rawTranscript);
         setIsListening(false);
-        if (transcript) {
-          setSmartQuery(transcript);
-          applySmartQuery(transcript);
+        if (latinTranscript) {
+          setSmartQuery(latinTranscript);
+          applySmartQuery(latinTranscript);
         } else {
           setQueryFeedback('Could not understand speech. Please try again or type your query.');
         }
@@ -487,11 +494,12 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
                   type="text"
                   value={smartQuery}
                   onChange={(e) => {
-                    setSmartQuery(e.target.value);
+                    const val = e.target.value;
+                    setSmartQuery(/[^\x20-\x7E]/.test(val) ? toLatinQueryText(val) : val);
                     if (queryFeedback) setQueryFeedback(null);
                   }}
-                  placeholder='Agli bus kab hai? e.g. "Deeg se Mathura agli bus" or "Alwar ke liye last bus"'
-                  aria-label="Smart Hindi or Hinglish bus search query"
+                  placeholder='Ask: "Agli bus kab hai?" 🎙️'
+                  aria-label="Quick English or Hinglish bus search query"
                   className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none py-1"
                 />
                 {smartQuery && (
@@ -514,8 +522,8 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
                 <button
                   type="button"
                   onClick={handleToggleVoice}
-                  aria-label={isListening ? 'Stop voice search' : 'Speak in Hindi or English'}
-                  title={isListening ? 'Listening... tap to stop' : 'Voice search (Hindi / Hinglish)'}
+                  aria-label={isListening ? 'Stop voice search' : 'Speak in English or Hinglish'}
+                  title={isListening ? 'Listening... tap to stop' : 'Voice search (Indian English)'}
                   className={`min-h-[34px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                     isListening
                       ? 'bg-[#D81B60] text-white shadow-sm animate-pulse'

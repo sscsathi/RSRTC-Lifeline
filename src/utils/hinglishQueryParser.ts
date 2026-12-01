@@ -12,71 +12,129 @@ export interface ParsedBusQuery {
 }
 
 const CITY_ALIASES: Record<string, string[]> = {
-  'abu-road': ['abu road', 'aburoad', 'आबू रोड', 'आबूरोड'],
-  'agra-idgah': ['agra', 'idgah', 'आगरा', 'ईदगाह'],
-  ajmer: ['ajmer', 'अजमेर'],
-  alwar: ['alwar', 'अलवर'],
-  anupgarh: ['anupgarh', 'अनूपगढ़'],
-  balotra: ['balotra', 'बालोतरा'],
-  banswara: ['banswara', 'बांसवाड़ा'],
-  baran: ['baran', 'बारां'],
-  barmer: ['barmer', 'बाड़मेर'],
-  beawar: ['beawar', 'ब्यावर'],
-  bharatpur: ['bharatpur', 'lohagarh', 'भरतपुर', 'लोहागढ़'],
-  bhilwara: ['bhilwara', 'भीलवाड़ा'],
-  bikaner: ['bikaner', 'बीकानेर'],
-  bundi: ['bundi', 'बूंदी'],
-  chandigarh: ['chandigarh', 'चंडीगढ़'],
-  chittorgarh: ['chittorgarh', 'chittor', 'चित्तौड़गढ़', 'चित्तौड़'],
-  churu: ['churu', 'चूरू'],
-  dausa: ['dausa', 'दौसा'],
-  deeg: ['deeg', 'dig', 'डीग'],
-  delhi: ['delhi', 'dilli', 'new delhi', 'isbt', 'दिल्ली', 'नई दिल्ली'],
-  dholpur: ['dholpur', 'धौलपुर'],
-  'didwana-kuchaman': ['didwana', 'kuchaman', 'डीडवाना', 'कुचामन'],
-  dudu: ['dudu', 'दूदू'],
-  dungarpur: ['dungarpur', 'डूंगरपुर'],
-  'gangapur-city': ['gangapur', 'gangapur city', 'गंगापुर', 'गंगापुर सिटी'],
-  'gurugram-iffco-chowk-bus-stand': ['gurugram', 'gurgaon', 'गुरुग्राम', 'गुड़गांव'],
-  gwalior: ['gwalior', 'ग्वालियर'],
-  hanumangarh: ['hanumangarh', 'हनुमानगढ़'],
-  'hindaun-city': ['hindaun', 'hindaun city', 'हिंडौन'],
-  indore: ['indore', 'इंदौर'],
-  'jaipur-sindhi-camp': ['jaipur', 'jaypur', 'sindhi camp', 'जयपुर', 'सिंधी कैंप'],
-  'jaipur-rural': ['jaipur rural', 'जयपुर ग्रामीण'],
-  jaisalmer: ['jaisalmer', 'जैसलमेर'],
-  jalore: ['jalore', 'जालोर'],
-  jhalawar: ['jhalawar', 'झालावाड़'],
-  jhunjhunu: ['jhunjhunu', 'झुंझुनू'],
-  jodhpur: ['jodhpur', 'जोधपुर'],
-  'jodhpur-rural': ['jodhpur rural', 'जोधपुर ग्रामीण'],
-  karauli: ['karauli', 'करौली'],
-  kekri: ['kekri', 'केकड़ी'],
-  'khairthal-tijara': ['khairthal', 'tijara', 'खैरथल', 'तिजारा'],
-  khetri: ['khetri', 'खेतड़ी'],
-  kota: ['kota', 'कोटा'],
-  'kotputli-behror': ['kotputli', 'behror', 'कोटपूतली', 'बहरोड़'],
-  lucknow: ['lucknow', 'लखनऊ'],
-  mathura: ['mathura', 'मथुरा'],
-  nagaur: ['nagaur', 'नागौर'],
-  nathdwara: ['nathdwara', 'नाथद्वारा'],
-  'neem-ka-thana': ['neem ka thana', 'नीम का थाना'],
-  pali: ['pali', 'पाली'],
-  phalodi: ['phalodi', 'फलोदी'],
-  pilani: ['pilani', 'पिलानी'],
-  pratapgarh: ['pratapgarh', 'प्रतापगढ़'],
-  rajsamand: ['rajsamand', 'राजसमंद'],
-  salumber: ['salumber', 'सलूंबर'],
-  sanchore: ['sanchore', 'सांचौर'],
-  'sawai-madhopur': ['sawai madhopur', 'सवाई माधोपुर'],
-  shahpura: ['shahpura', 'शाहपुरा'],
-  sikar: ['sikar', 'सीकर'],
-  sirohi: ['sirohi', 'सिरोही'],
-  'sri-ganganagar': ['sri ganganagar', 'ganganagar', 'श्री गंगानगर', 'गंगानगर'],
-  suratgarh: ['suratgarh', 'सूरतगढ़'],
-  tonk: ['tonk', 'टोंक'],
-  udaipur: ['udaipur', 'उदयपुर'],
+  'abu-road': ['abu road', 'aburoad'],
+  'agra-idgah': ['agra', 'idgah'],
+  ajmer: ['ajmer'],
+  alwar: ['alwar'],
+  anupgarh: ['anupgarh'],
+  balotra: ['balotra'],
+  banswara: ['banswara'],
+  baran: ['baran'],
+  barmer: ['barmer'],
+  beawar: ['beawar'],
+  bharatpur: ['bharatpur', 'lohagarh'],
+  bhilwara: ['bhilwara'],
+  bikaner: ['bikaner'],
+  bundi: ['bundi'],
+  chandigarh: ['chandigarh'],
+  chittorgarh: ['chittorgarh', 'chittor'],
+  churu: ['churu'],
+  dausa: ['dausa'],
+  deeg: ['deeg', 'dig'],
+  delhi: ['delhi', 'dilli', 'new delhi', 'isbt', 'kashmere gate', 'dhaula kuan'],
+  dholpur: ['dholpur'],
+  'didwana-kuchaman': ['didwana', 'kuchaman'],
+  dudu: ['dudu'],
+  dungarpur: ['dungarpur'],
+  'gangapur-city': ['gangapur', 'gangapur city'],
+  'gurugram-iffco-chowk-bus-stand': ['gurugram', 'gurgaon', 'iffco chowk'],
+  gwalior: ['gwalior'],
+  hanumangarh: ['hanumangarh'],
+  'hindaun-city': ['hindaun', 'hindaun city'],
+  indore: ['indore'],
+  'jaipur-sindhi-camp': ['jaipur', 'jaypur', 'sindhi camp'],
+  'jaipur-rural': ['jaipur rural'],
+  jaisalmer: ['jaisalmer'],
+  jalore: ['jalore'],
+  jhalawar: ['jhalawar'],
+  jhunjhunu: ['jhunjhunu'],
+  jodhpur: ['jodhpur'],
+  'jodhpur-rural': ['jodhpur rural'],
+  karauli: ['karauli'],
+  kekri: ['kekri'],
+  'khairthal-tijara': ['khairthal', 'tijara'],
+  khetri: ['khetri'],
+  kota: ['kota'],
+  'kotputli-behror': ['kotputli', 'behror'],
+  lucknow: ['lucknow'],
+  mathura: ['mathura'],
+  nagaur: ['nagaur'],
+  nathdwara: ['nathdwara'],
+  'neem-ka-thana': ['neem ka thana'],
+  pali: ['pali'],
+  phalodi: ['phalodi'],
+  pilani: ['pilani'],
+  pratapgarh: ['pratapgarh'],
+  rajsamand: ['rajsamand'],
+  salumber: ['salumber'],
+  sanchore: ['sanchore'],
+  'sawai-madhopur': ['sawai madhopur'],
+  shahpura: ['shahpura'],
+  sikar: ['sikar'],
+  sirohi: ['sirohi'],
+  'sri-ganganagar': ['sri ganganagar', 'ganganagar'],
+  suratgarh: ['suratgarh'],
+  tonk: ['tonk'],
+  udaipur: ['udaipur'],
 };
+
+const DEVANAGARI_CONSONANTS: Record<string, string> = {
+  '\u0915': 'k', '\u0916': 'kh', '\u0917': 'g', '\u0918': 'gh', '\u0919': 'n',
+  '\u091a': 'ch', '\u091b': 'chh', '\u091c': 'j', '\u091d': 'jh', '\u091e': 'n',
+  '\u091f': 't', '\u0920': 'th', '\u0921': 'd', '\u0922': 'dh', '\u0923': 'n',
+  '\u0924': 't', '\u0925': 'th', '\u0926': 'd', '\u0927': 'dh', '\u0928': 'n',
+  '\u092a': 'p', '\u092b': 'ph', '\u092c': 'b', '\u092d': 'bh', '\u092e': 'm',
+  '\u092f': 'y', '\u0930': 'r', '\u0932': 'l', '\u0935': 'v', '\u0936': 'sh',
+  '\u0937': 'sh', '\u0938': 's', '\u0939': 'h',
+  '\u0958': 'q', '\u0959': 'kh', '\u095a': 'g', '\u095b': 'z', '\u095c': 'd',
+  '\u095d': 'dh', '\u095e': 'f', '\u095f': 'y',
+};
+
+const DEVANAGARI_VOWELS: Record<string, string> = {
+  '\u0905': 'a', '\u0906': 'aa', '\u0907': 'i', '\u0908': 'ee', '\u0909': 'u',
+  '\u090a': 'oo', '\u090f': 'e', '\u0910': 'ai', '\u0913': 'o', '\u0914': 'au',
+};
+
+const DEVANAGARI_MATRAS: Record<string, string> = {
+  '\u093e': 'a', '\u093f': 'i', '\u0940': 'ee', '\u0941': 'u', '\u0942': 'oo',
+  '\u0947': 'e', '\u0948': 'ai', '\u094b': 'o', '\u094c': 'au', '\u094d': '',
+  '\u0902': 'n', '\u0901': 'n', '\u0903': 'h',
+};
+
+/**
+ * Ensures voice transcripts and query text always output strictly in English/Latin letters
+ * (converting any stray Devanagari script into Romanized Latin characters).
+ */
+export function toLatinQueryText(rawText: string): string {
+  const input = rawText.trim();
+  if (!/[\u0900-\u097F]/.test(input)) {
+    return input.replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  let out = '';
+  const chars = Array.from(input);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (DEVANAGARI_VOWELS[ch]) {
+      out += DEVANAGARI_VOWELS[ch];
+    } else if (DEVANAGARI_CONSONANTS[ch]) {
+      out += DEVANAGARI_CONSONANTS[ch];
+      const next = chars[i + 1];
+      const nextIsMatra = next && DEVANAGARI_MATRAS[next] !== undefined;
+      const nextIsWordEnd = !next || /\s/.test(next);
+      if (!nextIsMatra && !nextIsWordEnd) {
+        out += 'a';
+      }
+    } else if (DEVANAGARI_MATRAS[ch] !== undefined) {
+      out += DEVANAGARI_MATRAS[ch];
+    } else if (/[\x20-\x7E]/.test(ch)) {
+      out += ch;
+    } else {
+      out += ' ';
+    }
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -105,11 +163,10 @@ function findCityMentions(normalizedText: string): CityMention[] {
     let bestForCity: CityMention | null = null;
     for (const alias of sortedAliases) {
       if (!alias || alias.length < 2) continue;
-      // Use boundary-safe check for Latin words; substring match for Devanagari
-      const isLatin = /^[a-z0-9\s-]+$/i.test(alias);
-      const pattern = isLatin
-        ? new RegExp(`(?:^|[^a-z0-9])(${escapeRegExp(alias)})(?=$|[^a-z0-9])`, 'i')
-        : new RegExp(`(${escapeRegExp(alias)})`, 'i');
+      const pattern = new RegExp(
+        `(?:^|[^a-z0-9])(${escapeRegExp(alias)})(?=$|[^a-z0-9])`,
+        'i'
+      );
       const match = pattern.exec(normalizedText);
       if (match) {
         const idx = match.index + (match[0].length - match[1].length);
@@ -151,36 +208,37 @@ function findCityMentions(normalizedText: string): CityMention[] {
 }
 
 function detectIntent(text: string): QueryIntent {
-  if (/(pehli|pahli|first|earliest|subah ki pehli|पहली|प्रथम)/i.test(text)) {
+  if (/(pehli|pahli|first|earliest|subah ki pehli|morning first)/i.test(text)) {
     return 'first';
   }
-  if (/(last|aakhri|akhiri|aakhiri|antim|आखिरी|अंतिम|लास्ट)/i.test(text)) {
+  if (/(last|aakhri|akhiri|aakhiri|antim|final bus)/i.test(text)) {
     return 'last';
   }
-  if (/(agli|agla|next|upcoming|abhi|kab hai|kab milegi|अगली|अगला|अभी|कब है|कब मिलेगी|नेक्स्ट)/i.test(text)) {
+  if (/(agli|agla|next|upcoming|abhi|kab hai|kab milegi|when is)/i.test(text)) {
     return 'next';
   }
   return 'all';
 }
 
 function detectBusFilter(text: string): BusFilterOption {
-  if (/(volvo|वोल्वो)/i.test(text)) return 'Volvo AC';
-  if (/(sleeper|स्लीपर)/i.test(text)) return 'Sleeper';
-  if (/(deluxe|डीलक्स)/i.test(text)) return 'Deluxe';
-  if (/(ordinary|साधारण|लोकल|local)/i.test(text)) return 'Ordinary';
-  if (/(express|एक्सप्रेस)/i.test(text)) return 'Express';
+  if (/\bvolvo\b/i.test(text)) return 'Volvo AC';
+  if (/\bsleeper\b/i.test(text)) return 'Sleeper';
+  if (/\bdeluxe\b/i.test(text)) return 'Deluxe';
+  if (/\b(ordinary|local)\b/i.test(text)) return 'Ordinary';
+  if (/\bexpress\b/i.test(text)) return 'Express';
   return 'All';
 }
 
 function detectDayOffset(text: string): 0 | 1 {
-  if (/(^|[^a-z0-9])(kal|tomorrow|कल)($|[^a-z0-9])/i.test(text)) {
+  if (/(^|[^a-z0-9])(kal|tomorrow)($|[^a-z0-9])/i.test(text)) {
     return 1;
   }
   return 0;
 }
 
 export function parseHinglishBusQuery(rawText: string): ParsedBusQuery {
-  const normalized = rawText.trim().toLowerCase().replace(/\s+/g, ' ');
+  const cleanLatin = toLatinQueryText(rawText);
+  const normalized = cleanLatin.toLowerCase();
   const mentions = findCityMentions(normalized);
   const intent = detectIntent(normalized);
   const busFilter = detectBusFilter(normalized);
@@ -190,16 +248,18 @@ export function parseHinglishBusQuery(rawText: string): ParsedBusQuery {
   let toCity: CityHub | null = null;
 
   if (mentions.length >= 2) {
-    // Check explicit "to <A> from <B>" reversal pattern in English
     const first = mentions[0];
     const second = mentions[1];
     const between = normalized.slice(first.index + first.length, second.index);
     const beforeFirst = normalized.slice(0, first.index);
+    const afterSecond = normalized.slice(second.index + second.length);
 
-    if (
-      /\bfrom\b/i.test(between) &&
-      (/\bto\b/i.test(beforeFirst) || /\bfor\b/i.test(beforeFirst))
-    ) {
+    const isEnglishReversed =
+      !/\bfrom\b/i.test(beforeFirst) && /\bfrom\b/i.test(between);
+    const isHinglishReversed =
+      /\b(ke liye|ki|ko|for|to)\b/i.test(between) && /^\s*se\b/i.test(afterSecond);
+
+    if (isEnglishReversed || isHinglishReversed) {
       fromCity = second.city;
       toCity = first.city;
     } else {
@@ -212,9 +272,9 @@ export function parseHinglishBusQuery(rawText: string): ParsedBusQuery {
     const before = normalized.slice(0, only.index).trim();
 
     const isOriginMarker =
-      /^(se|से|from)\b/i.test(after) || /\b(from)$/i.test(before);
+      /^(se|from|to)\b/i.test(after) || /\b(from)$/i.test(before);
     const isDestMarker =
-      /^(ke liye|ki|ko|tak|jaane|jane|के लिए|को|तक|जाने)/i.test(after) ||
+      /^(ke liye|ki|ko|tak|jaane|jane)\b/i.test(after) ||
       /\b(to|for|towards)$/i.test(before);
 
     if (isOriginMarker && !isDestMarker) {
@@ -230,7 +290,7 @@ export function parseHinglishBusQuery(rawText: string): ParsedBusQuery {
     intent,
     busFilter,
     dayOffset,
-    rawText: rawText.trim(),
+    rawText: cleanLatin,
   };
 }
 
