@@ -15,14 +15,14 @@ const CITY_ALIASES: Record<string, string[]> = {
   'abu-road': ['abu road', 'aburoad'],
   'agra-idgah': ['agra', 'idgah'],
   ajmer: ['ajmer'],
-  alwar: ['alwar'],
+  alwar: ['alwar', 'alvar', 'alavar'],
   anupgarh: ['anupgarh'],
   balotra: ['balotra'],
   banswara: ['banswara'],
   baran: ['baran'],
   barmer: ['barmer'],
   beawar: ['beawar'],
-  bharatpur: ['bharatpur', 'lohagarh'],
+  bharatpur: ['bharatpur', 'bharat pur', 'bharathpur', 'bharatapur', 'lohagarh'],
   bhilwara: ['bhilwara'],
   bikaner: ['bikaner'],
   bundi: ['bundi'],
@@ -30,8 +30,8 @@ const CITY_ALIASES: Record<string, string[]> = {
   chittorgarh: ['chittorgarh', 'chittor'],
   churu: ['churu'],
   dausa: ['dausa'],
-  deeg: ['deeg', 'dig'],
-  delhi: ['delhi', 'dilli', 'new delhi', 'isbt', 'kashmere gate', 'dhaula kuan'],
+  deeg: ['deeg', 'dig', 'theek', 'thik', 'deep', 'deek', 'digh', 'deag'],
+  delhi: ['delhi', 'dilli', 'dillee', 'new delhi', 'isbt', 'kashmere gate', 'dhaula kuan'],
   dholpur: ['dholpur'],
   'didwana-kuchaman': ['didwana', 'kuchaman'],
   dudu: ['dudu'],
@@ -42,7 +42,7 @@ const CITY_ALIASES: Record<string, string[]> = {
   hanumangarh: ['hanumangarh'],
   'hindaun-city': ['hindaun', 'hindaun city'],
   indore: ['indore'],
-  'jaipur-sindhi-camp': ['jaipur', 'jaypur', 'sindhi camp'],
+  'jaipur-sindhi-camp': ['jaipur', 'jaypur', 'jayapur', 'jaipoor', 'sindhi camp'],
   'jaipur-rural': ['jaipur rural'],
   jaisalmer: ['jaisalmer'],
   jalore: ['jalore'],
@@ -57,7 +57,7 @@ const CITY_ALIASES: Record<string, string[]> = {
   kota: ['kota'],
   'kotputli-behror': ['kotputli', 'behror'],
   lucknow: ['lucknow'],
-  mathura: ['mathura'],
+  mathura: ['mathura', 'matura', 'mathoora'],
   nagaur: ['nagaur'],
   nathdwara: ['nathdwara'],
   'neem-ka-thana': ['neem ka thana'],
@@ -98,8 +98,41 @@ const DEVANAGARI_VOWELS: Record<string, string> = {
 const DEVANAGARI_MATRAS: Record<string, string> = {
   '\u093e': 'a', '\u093f': 'i', '\u0940': 'ee', '\u0941': 'u', '\u0942': 'oo',
   '\u0947': 'e', '\u0948': 'ai', '\u094b': 'o', '\u094c': 'au', '\u094d': '',
-  '\u0902': 'n', '\u0901': 'n', '\u0903': 'h',
+  '\u093c': '', '\u0902': 'n', '\u0901': 'n', '\u0903': 'h',
 };
+
+const PHONETIC_CITY_CORRECTIONS: Array<{ pattern: RegExp; replacement: string }> = [
+  // Common en-IN speech recognition mishearings for Deeg (always Deeg, Rajasthan)
+  {
+    pattern: /(^|[^a-z0-9])(?:theek|thik|dig|deep|deek|digh|deag|deeg)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Deeg',
+  },
+  // Common phonetic variations for Rajasthan & NCR cities
+  {
+    pattern: /(^|[^a-z0-9])(?:alwar|alvar|alavar)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Alwar',
+  },
+  {
+    pattern: /(^|[^a-z0-9])(?:mathura|matura|mathoora)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Mathura',
+  },
+  {
+    pattern: /(^|[^a-z0-9])(?:bharat\s+pur|bharatpur|bharathpur|bharatapur)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Bharatpur',
+  },
+  {
+    pattern: /(^|[^a-z0-9])(?:jaipur|jaypur|jayapur|jaipoor)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Jaipur',
+  },
+  {
+    pattern: /(^|[^a-z0-9])(?:new\s+dilli|new\s+delhi)(?=$|[^a-z0-9])/gi,
+    replacement: '$1New Delhi',
+  },
+  {
+    pattern: /(^|[^a-z0-9])(?:delhi|dilli|dillee)(?=$|[^a-z0-9])/gi,
+    replacement: '$1Delhi',
+  },
+];
 
 /**
  * Ensures voice transcripts and query text always output strictly in English/Latin letters
@@ -134,6 +167,22 @@ export function toLatinQueryText(rawText: string): string {
     }
   }
   return out.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Normalizes common Indian-English speech recognition mishearings and phonetic
+ * spelling variations (especially for Deeg -> "Deeg") in both display text and matching.
+ */
+export function normalizeBusQueryPhonetics(rawText: string): string {
+  const preNormalized = rawText.replace(/डीग\u093c?/g, ' Deeg ');
+  let text = toLatinQueryText(preNormalized);
+  if (!text) return '';
+
+  for (const rule of PHONETIC_CITY_CORRECTIONS) {
+    text = text.replace(rule.pattern, rule.replacement);
+  }
+
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 function escapeRegExp(text: string): string {
@@ -237,7 +286,7 @@ function detectDayOffset(text: string): 0 | 1 {
 }
 
 export function parseHinglishBusQuery(rawText: string): ParsedBusQuery {
-  const cleanLatin = toLatinQueryText(rawText);
+  const cleanLatin = normalizeBusQueryPhonetics(rawText);
   const normalized = cleanLatin.toLowerCase();
   const mentions = findCityMentions(normalized);
   const intent = detectIntent(normalized);

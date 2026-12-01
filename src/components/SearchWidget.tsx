@@ -25,7 +25,7 @@ import {
 import {
   QueryIntent,
   parseHinglishBusQuery,
-  toLatinQueryText,
+  normalizeBusQueryPhonetics,
 } from '../utils/hinglishQueryParser';
 
 interface BrowserSpeechRecognitionAlternative {
@@ -173,15 +173,24 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
   };
 
   const filterCities = (query: string, excludeId?: string): CityHub[] => {
-    const q = query.trim().toLowerCase();
+    const rawQ = query.trim().toLowerCase();
+    const normalizedQ = normalizeBusQueryPhonetics(query).trim().toLowerCase();
     return CITY_HUBS.filter((city) => {
       if (excludeId && city.id === excludeId) return false;
-      if (!q) return true;
-      return (
-        city.name.toLowerCase().includes(q) ||
-        city.stand.toLowerCase().includes(q) ||
-        city.code.toLowerCase().includes(q)
-      );
+      if (!rawQ) return true;
+      const matchesRaw =
+        city.name.toLowerCase().includes(rawQ) ||
+        city.stand.toLowerCase().includes(rawQ) ||
+        city.code.toLowerCase().includes(rawQ);
+      if (matchesRaw) return true;
+      if (normalizedQ && normalizedQ !== rawQ) {
+        return (
+          city.name.toLowerCase().includes(normalizedQ) ||
+          city.stand.toLowerCase().includes(normalizedQ) ||
+          city.code.toLowerCase().includes(normalizedQ)
+        );
+      }
+      return false;
     });
   };
 
@@ -249,7 +258,7 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
   };
 
   const applySmartQuery = (rawInput: string) => {
-    const trimmed = toLatinQueryText(rawInput);
+    const trimmed = normalizeBusQueryPhonetics(rawInput);
     if (!trimmed) {
       setQueryFeedback(
         'Type or speak a query like "Next bus Deeg to Mathura" or "Deeg se Mathura agli bus".'
@@ -257,6 +266,7 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
       return;
     }
 
+    setSmartQuery(trimmed);
     const parsed = parseHinglishBusQuery(trimmed);
     const targetDateIso = parsed.dayOffset === 1 ? tomorrowIso : dateIso;
     const targetFilter = parsed.busFilter;
@@ -394,7 +404,7 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
 
       recognition.onresult = (event) => {
         const rawTranscript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
-        const latinTranscript = toLatinQueryText(rawTranscript);
+        const latinTranscript = normalizeBusQueryPhonetics(rawTranscript);
         setIsListening(false);
         if (latinTranscript) {
           setSmartQuery(latinTranscript);
@@ -495,7 +505,17 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
                   value={smartQuery}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setSmartQuery(/[^\x20-\x7E]/.test(val) ? toLatinQueryText(val) : val);
+                    if (/[^\x20-\x7E]/.test(val)) {
+                      const trailingSpace = val.match(/\s+$/)?.[0] ?? '';
+                      const normalized = normalizeBusQueryPhonetics(val);
+                      setSmartQuery(normalized ? `${normalized}${trailingSpace}` : '');
+                    } else if (e.target.selectionStart === val.length && /\s$/.test(val)) {
+                      const trailingSpace = val.match(/\s+$/)?.[0] ?? '';
+                      const normalized = normalizeBusQueryPhonetics(val);
+                      setSmartQuery(normalized ? `${normalized}${trailingSpace}` : val);
+                    } else {
+                      setSmartQuery(val);
+                    }
                     if (queryFeedback) setQueryFeedback(null);
                   }}
                   placeholder='Ask: "Agli bus kab hai?" 🎙️'
