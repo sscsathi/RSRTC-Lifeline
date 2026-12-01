@@ -9,6 +9,10 @@ import {
   ChevronRight,
   Check,
   AlertCircle,
+  Mic,
+  MicOff,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import {
   CITY_HUBS,
@@ -18,6 +22,37 @@ import {
   shiftIsoDate,
   findCityById,
 } from '../data/rsrtcData';
+import { QueryIntent, parseHinglishBusQuery } from '../utils/hinglishQueryParser';
+
+interface BrowserSpeechRecognitionAlternative {
+  transcript: string;
+}
+
+interface BrowserSpeechRecognitionResult {
+  0: BrowserSpeechRecognitionAlternative;
+}
+
+interface BrowserSpeechRecognitionEvent {
+  results: ArrayLike<BrowserSpeechRecognitionResult>;
+}
+
+interface BrowserSpeechRecognitionErrorEvent {
+  error: string;
+}
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: ((event: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
 
 const BUS_FILTERS: BusFilterOption[] = [
   'All',
@@ -39,7 +74,14 @@ interface SearchWidgetProps {
   onSwapCities: () => void;
   onChangeDate: (iso: string) => void;
   onChangeBusFilter: (filter: BusFilterOption) => void;
-  onSearch: () => void;
+  onSearch: (intent?: QueryIntent) => void;
+  onSmartQuerySearch: (
+    fromId: string,
+    toId: string,
+    dateIso: string,
+    filter: BusFilterOption,
+    intent: QueryIntent
+  ) => void;
 }
 
 export const SearchWidget: React.FC<SearchWidgetProps> = ({
@@ -54,11 +96,16 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
   onChangeDate,
   onChangeBusFilter,
   onSearch,
+  onSmartQuerySearch,
 }) => {
   const [openDropdown, setOpenDropdown] = useState<'from' | 'to' | 'calendar' | null>(null);
   const [fromQuery, setFromQuery] = useState('');
   const [toQuery, setToQuery] = useState('');
   const [swapTurns, setSwapTurns] = useState(0);
+  const [smartQuery, setSmartQuery] = useState('');
+  const [pendingIntent, setPendingIntent] = useState<QueryIntent>('all');
+  const [queryFeedback, setQueryFeedback] = useState<string | null>(null);
+  const [isListening, setIsListening] = useState(false);
   const [validationError, setValidationError] = useState<{
     message: string;
     missingFrom: boolean;
@@ -74,6 +121,7 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
   });
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
   const fromCity = findCityById(fromId);
   const toCity = findCityById(toId);
@@ -101,6 +149,17 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // ignore cleanup errors
+      }
+      recognitionRef.current = null;
+    };
   }, []);
 
   const handleSwapClick = () => {
@@ -180,7 +239,187 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
     }
 
     setValidationError(null);
-    onSearch();
+    const activeIntent = pendingIntent;
+    setPendingIntent('all');
+    onSearch(activeIntent);
+  };
+
+  const applySmartQuery = (rawInput: string) => {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      setQueryFeedback('Type or speak a query like "Deeg se Mathura agli bus kab hai".');
+      return;
+    }
+
+    const parsed = parseHinglishBusQuery(trimmed);
+    const targetDateIso = parsed.dayOffset === 1 ? tomorrowIso : dateIso;
+    const targetFilter = parsed.busFilter;
+
+    if (parsed.dayOffset === 1) {
+      onChangeDate(tomorrowIso);
+    }
+    if (targetFilter !== busFilter) {
+      onChangeBusFilter(targetFilter);
+    }
+
+    const intentLabel =
+      parsed.intent === 'next'
+        ? 'next bus'
+        : parsed.intent === 'first'
+        ? 'first bus'
+        : parsed.intent === 'last'
+        ? 'last bus'
+        : null;
+
+    if (parsed.fromCity && parsed.toCity) {
+      if (parsed.fromCity.id === parsed.toCity.id) {
+        setQueryFeedback('Departure and destination cities cannot be the same.');
+        return;
+      }
+      onChangeFrom(parsed.fromCity.id);
+      onChangeTo(parsed.toCity.id);
+      setPendingIntent('all');
+      setQueryFeedback(null);
+      setValidationError(null);
+      onSmartQuerySearch(
+        parsed.fromCity.id,
+        parsed.toCity.id,
+        targetDateIso,
+        targetFilter,
+        parsed.intent
+      );
+      return;
+    }
+
+    if (parsed.toCity && !parsed.fromCity) {
+      const hasExistingFromOnly = Boolean(fromId) && !toId && fromId !== parsed.toCity.id;
+      if (hasExistingFromOnly) {
+        onChangeTo(parsed.toCity.id);
+        setPendingIntent('all');
+        setQueryFeedback(null);
+        setValidationError(null);
+        onSmartQuerySearch(
+          fromId,
+          parsed.toCity.id,
+          targetDateIso,
+          targetFilter,
+          parsed.intent
+        );
+        return;
+      }
+
+      onChangeTo(parsed.toCity.id);
+      if (fromId === parsed.toCity.id) {
+        onChangeFrom('');
+      }
+      setPendingIntent(parsed.intent);
+      setQueryFeedback(
+        `Going To set to ${parsed.toCity.name}${
+          intentLabel ? ` (${intentLabel})` : ''
+        }. Pick Leaving From and tap Search Buses.`
+      );
+      return;
+    }
+
+    if (parsed.fromCity && !parsed.toCity) {
+      const hasExistingToOnly = Boolean(toId) && !fromId && toId !== parsed.fromCity.id;
+      if (hasExistingToOnly) {
+        onChangeFrom(parsed.fromCity.id);
+        setPendingIntent('all');
+        setQueryFeedback(null);
+        setValidationError(null);
+        onSmartQuerySearch(
+          parsed.fromCity.id,
+          toId,
+          targetDateIso,
+          targetFilter,
+          parsed.intent
+        );
+        return;
+      }
+
+      onChangeFrom(parsed.fromCity.id);
+      if (toId === parsed.fromCity.id) {
+        onChangeTo('');
+      }
+      setPendingIntent(parsed.intent);
+      setQueryFeedback(
+        `Leaving From set to ${parsed.fromCity.name}${
+          intentLabel ? ` (${intentLabel})` : ''
+        }. Pick Going To and tap Search Buses.`
+      );
+      return;
+    }
+
+    setQueryFeedback(
+      'Could not match city names. Try "Deeg se Mathura agli bus" or "Alwar ke liye last bus".'
+    );
+  };
+
+  const handleToggleVoice = () => {
+    if (isListening) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore stop errors
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const win = window as Window & {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setQueryFeedback(
+        'Voice input is not supported in this browser. Type your Hindi/Hinglish query in the box.'
+      );
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        setIsListening(false);
+        if (transcript) {
+          setSmartQuery(transcript);
+          applySmartQuery(transcript);
+        } else {
+          setQueryFeedback('Could not understand speech. Please try again or type your query.');
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setIsListening(false);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          setQueryFeedback('Microphone permission denied. Please allow mic access or type your query.');
+        } else if (event.error === 'no-speech') {
+          setQueryFeedback('No speech detected. Tap the mic and speak clearly.');
+        } else if (event.error !== 'aborted') {
+          setQueryFeedback('Voice input unavailable right now. Please type your query.');
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      setQueryFeedback(null);
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setQueryFeedback('Could not start voice input. Please type your query instead.');
+    }
   };
 
   // Calendar grid helpers
@@ -231,6 +470,86 @@ export const SearchWidget: React.FC<SearchWidgetProps> = ({
       {/* Floating Search Card overlapping Hero Backdrop */}
       <div ref={containerRef} className="max-w-5xl mx-auto px-4 sm:px-6 -mt-22 sm:-mt-24">
         <div className="rsrtc-card relative px-4 pt-5 pb-11 sm:px-7 sm:pt-6 sm:pb-12">
+          {/* Smart Hinglish / Hindi Text & Voice Query Bar */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applySmartQuery(smartQuery);
+            }}
+            className="mb-4"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-2xl border border-[#F8BBD0]/90 bg-[#FDF2F6]/70 px-3 py-2">
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-white border border-[#F8BBD0] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-3.5 h-3.5 text-[#D81B60]" strokeWidth={2.2} />
+                </span>
+                <input
+                  type="text"
+                  value={smartQuery}
+                  onChange={(e) => {
+                    setSmartQuery(e.target.value);
+                    if (queryFeedback) setQueryFeedback(null);
+                  }}
+                  placeholder='Agli bus kab hai? e.g. "Deeg se Mathura agli bus" or "Alwar ke liye last bus"'
+                  aria-label="Smart Hindi or Hinglish bus search query"
+                  className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none py-1"
+                />
+                {smartQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSmartQuery('');
+                      setPendingIntent('all');
+                      setQueryFeedback(null);
+                    }}
+                    aria-label="Clear smart query"
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/80 cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleToggleVoice}
+                  aria-label={isListening ? 'Stop voice search' : 'Speak in Hindi or English'}
+                  title={isListening ? 'Listening... tap to stop' : 'Voice search (Hindi / Hinglish)'}
+                  className={`min-h-[34px] px-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                    isListening
+                      ? 'bg-[#D81B60] text-white shadow-sm animate-pulse'
+                      : 'bg-white text-[#B0124D] border border-[#F8BBD0] hover:bg-[#FDF2F6]'
+                  }`}
+                >
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-3.5 h-3.5" />
+                      <span>Listening</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-3.5 h-3.5 text-[#D81B60]" />
+                      <span className="hidden sm:inline">Speak</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[34px] px-3.5 rounded-xl bg-[#D81B60] hover:bg-[#B0124D] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Find
+                </button>
+              </div>
+            </div>
+
+            {queryFeedback && (
+              <p className="mt-1.5 px-1 text-xs font-medium text-[#B0124D]">
+                {queryFeedback}
+              </p>
+            )}
+          </form>
+
           {/* Top Inputs Grid: Responsive 1-col on mobile, 2-col on desktop with centered/right swap */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
             {/* From & To Combined Input Block */}

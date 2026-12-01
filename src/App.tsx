@@ -22,6 +22,7 @@ import {
   findCityById,
   getLocalTodayIso,
 } from './data/rsrtcData';
+import { QueryIntent } from './utils/hinglishQueryParser';
 
 export default function App() {
   const [todayIso, setTodayIso] = useState<string>(() => getLocalTodayIso());
@@ -29,6 +30,7 @@ export default function App() {
   const [toId, setToId] = useState<string>('');
   const [dateIso, setDateIso] = useState<string>(() => getLocalTodayIso());
   const [busFilter, setBusFilter] = useState<BusFilterOption>('All');
+  const [queryIntent, setQueryIntent] = useState<QueryIntent>('all');
   const [activeView, setActiveView] = useState<'home' | 'results'>('home');
 
   // Keep todayIso in sync if the tab stays open across local midnight
@@ -72,7 +74,8 @@ export default function App() {
     nextFrom = fromId,
     nextTo = toId,
     nextDate = dateIso,
-    nextFilter = busFilter
+    nextFilter = busFilter,
+    nextIntent: QueryIntent = 'all'
   ) => {
     const validFrom = findCityById(nextFrom);
     const validTo = findCityById(nextTo);
@@ -88,6 +91,7 @@ export default function App() {
     setToId(validTo.id);
     setDateIso(safeDate);
     setBusFilter(nextFilter);
+    setQueryIntent(nextIntent);
     setActiveView('results');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -140,7 +144,12 @@ export default function App() {
               onSwapCities={handleSwapCities}
               onChangeDate={handleChangeDate}
               onChangeBusFilter={setBusFilter}
-              onSearch={() => executeSearch()}
+              onSearch={(intent = 'all') =>
+                executeSearch(fromId, toId, dateIso, busFilter, intent)
+              }
+              onSmartQuerySearch={(sFrom, sTo, sDate, sFilter, sIntent) =>
+                executeSearch(sFrom, sTo, sDate, sFilter, sIntent)
+              }
             />
 
             <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-12 sm:mt-14">
@@ -162,11 +171,13 @@ export default function App() {
             dateIso={dateIso}
             todayIso={todayIso}
             busFilter={busFilter}
+            queryIntent={queryIntent}
             buses={busSchedules}
             onBack={handleGoHome}
             onSwap={handleSwapCities}
             onChangeDate={handleChangeDate}
             onChangeBusFilter={setBusFilter}
+            onClearIntent={() => setQueryIntent('all')}
             onOpenTimetable={(bus) => setSelectedBus(bus)}
           />
         )}

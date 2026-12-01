@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -9,6 +9,8 @@ import {
   SlidersHorizontal,
   Bus,
   ListOrdered,
+  Timer,
+  X,
 } from 'lucide-react';
 import {
   BusFilterOption,
@@ -17,6 +19,11 @@ import {
   getCityById,
   shiftIsoDate,
 } from '../data/rsrtcData';
+import {
+  QueryIntent,
+  formatMinutesRemaining,
+  getIstNow,
+} from '../utils/hinglishQueryParser';
 import { ScheduleUpdateNotice } from './ScheduleUpdateNotice';
 
 const FILTER_OPTIONS: BusFilterOption[] = [
@@ -35,11 +42,13 @@ interface SearchResultsViewProps {
   dateIso: string;
   todayIso: string;
   busFilter: BusFilterOption;
+  queryIntent: QueryIntent;
   buses: BusService[];
   onBack: () => void;
   onSwap: () => void;
   onChangeDate: (iso: string) => void;
   onChangeBusFilter: (filter: BusFilterOption) => void;
+  onClearIntent: () => void;
   onOpenTimetable: (bus: BusService) => void;
 }
 
@@ -66,30 +75,107 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
   dateIso,
   todayIso,
   busFilter,
+  queryIntent,
   buses,
   onBack,
   onSwap,
   onChangeDate,
   onChangeBusFilter,
+  onClearIntent,
   onOpenTimetable,
 }) => {
   const [sortBy, setSortBy] = useState<SortOption>('departure');
+  const [istNow, setIstNow] = useState(() => getIstNow());
+
+  useEffect(() => {
+    const refreshIst = () => setIstNow(getIstNow());
+    const id = window.setInterval(refreshIst, 30_000);
+    window.addEventListener('focus', refreshIst);
+    document.addEventListener('visibilitychange', refreshIst);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', refreshIst);
+      document.removeEventListener('visibilitychange', refreshIst);
+    };
+  }, []);
 
   const fromCity = getCityById(fromId);
   const toCity = getCityById(toId);
   const dateParts = formatIsoDateParts(dateIso);
 
-  const filteredAndSorted = useMemo(() => {
-    const filtered =
+  const filteredBuses = useMemo(
+    () =>
       busFilter === 'All'
         ? buses
-        : buses.filter((b) => b.filterKey === busFilter);
+        : buses.filter((b) => b.filterKey === busFilter),
+    [buses, busFilter]
+  );
 
-    return [...filtered].sort((a, b) => {
-      if (sortBy === 'duration') return a.durationMinutes - b.durationMinutes;
-      return a.departureMins - b.departureMins;
-    });
-  }, [buses, busFilter, sortBy]);
+  const chronologicalBuses = useMemo(
+    () => [...filteredBuses].sort((a, b) => a.departureMins - b.departureMins),
+    [filteredBuses]
+  );
+
+  const filteredAndSorted = useMemo(() => {
+    if (sortBy === 'duration') {
+      return [...filteredBuses].sort((a, b) => a.durationMinutes - b.durationMinutes);
+    }
+    return chronologicalBuses;
+  }, [filteredBuses, chronologicalBuses, sortBy]);
+
+  const isTodayIst = dateIso === istNow.istDateIso;
+  const isTomorrowIst = dateIso === shiftIsoDate(istNow.istDateIso, 1);
+
+  const nextBusToday = useMemo(() => {
+    if (!isTodayIst) return null;
+    return chronologicalBuses.find((b) => b.departureMins >= istNow.istMinutes) ?? null;
+  }, [isTodayIst, chronologicalBuses, istNow.istMinutes]);
+
+  const earliestChronologicalBus = chronologicalBuses[0] ?? null;
+
+  const displayedBuses = useMemo(() => {
+    if (chronologicalBuses.length === 0) return [];
+    if (queryIntent === 'first') return [chronologicalBuses[0]];
+    if (queryIntent === 'last') {
+      return [chronologicalBuses[chronologicalBuses.length - 1]];
+    }
+    if (queryIntent === 'next') {
+      if (isTodayIst) {
+        return nextBusToday ? [nextBusToday] : [chronologicalBuses[0]];
+      }
+      return [chronologicalBuses[0]];
+    }
+    return filteredAndSorted;
+  }, [queryIntent, chronologicalBuses, filteredAndSorted, isTodayIst, nextBusToday]);
+
+  const nextBusCountdownBanner = useMemo(() => {
+    if (chronologicalBuses.length === 0) return null;
+    if (isTodayIst) {
+      if (nextBusToday) {
+        const diff = nextBusToday.departureMins - istNow.istMinutes;
+        const timing =
+          diff <= 0 ? 'departing now' : formatMinutesRemaining(diff);
+        return `Next bus ${timing} • ${nextBusToday.departureTime}`;
+      }
+      return `All buses for today have departed • Next departs at ${chronologicalBuses[0].departureTime} tomorrow`;
+    }
+    if (isTomorrowIst && earliestChronologicalBus) {
+      return `First bus departs at ${earliestChronologicalBus.departureTime} tomorrow`;
+    }
+    if (earliestChronologicalBus) {
+      return `First bus departs at ${earliestChronologicalBus.departureTime} on ${dateParts.dayNum} ${dateParts.monthShort}`;
+    }
+    return null;
+  }, [
+    chronologicalBuses,
+    isTodayIst,
+    isTomorrowIst,
+    nextBusToday,
+    earliestChronologicalBus,
+    istNow.istMinutes,
+    dateParts.dayNum,
+    dateParts.monthShort,
+  ]);
 
   const canGoPrevDay = dateIso > todayIso;
 
@@ -128,7 +214,9 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
                   </h1>
                 </div>
                 <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                  {filteredAndSorted.length} buses scheduled
+                  {queryIntent !== 'all' && filteredAndSorted.length > 0
+                    ? `Showing ${displayedBuses.length} of ${filteredAndSorted.length} buses`
+                    : `${filteredAndSorted.length} buses scheduled`}
                   <span aria-hidden="true"> · </span>
                   {buses[0]?.distanceKm ?? 180} km corridor
                 </p>
@@ -223,7 +311,45 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
 
       {/* Results List */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-5 space-y-4">
-        {filteredAndSorted.length === 0 ? (
+        {filteredAndSorted.length > 0 && (nextBusCountdownBanner || queryIntent !== 'all') && (
+          <div className="rounded-2xl border border-[#F8BBD0] bg-[#FDF2F6]/85 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-xl bg-[#D81B60] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Timer className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                {nextBusCountdownBanner && (
+                  <p className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums">
+                    {nextBusCountdownBanner}
+                  </p>
+                )}
+                {queryIntent !== 'all' && (
+                  <p className="text-[11px] font-semibold text-[#B0124D]">
+                    {queryIntent === 'next' &&
+                      (isTodayIst && !nextBusToday
+                        ? "Today's buses have departed — showing tomorrow's earliest bus"
+                        : 'Filtered to: Next upcoming bus')}
+                    {queryIntent === 'first' && 'Filtered to: First bus of the day'}
+                    {queryIntent === 'last' && 'Filtered to: Last bus of the day'}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {queryIntent !== 'all' && (
+              <button
+                type="button"
+                onClick={onClearIntent}
+                className="self-start sm:self-auto min-h-[34px] px-3 py-1 rounded-xl bg-white border border-[#F8BBD0] text-[#B0124D] hover:bg-[#D81B60] hover:text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <span>Show all {filteredAndSorted.length} buses</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {displayedBuses.length === 0 ? (
           <div className="rsrtc-card p-8 sm:p-12 text-center">
             <div className="w-12 h-12 rounded-2xl bg-[#FDF2F6] text-[#D81B60] mx-auto flex items-center justify-center mb-3">
               <Bus className="w-6 h-6" />
@@ -265,16 +391,41 @@ export const SearchResultsView: React.FC<SearchResultsViewProps> = ({
             )}
           </div>
         ) : (
-          filteredAndSorted.map((bus) => {
+          displayedBuses.map((bus) => {
+            const isNextToday = Boolean(nextBusToday && bus.id === nextBusToday.id);
+            const isFallbackNextTomorrow = Boolean(
+              isTodayIst &&
+                !nextBusToday &&
+                queryIntent === 'next' &&
+                earliestChronologicalBus &&
+                bus.id === earliestChronologicalBus.id
+            );
+            const isHighlightedNext = isNextToday || isFallbackNextTomorrow;
+            const countdownLabel = isNextToday
+              ? formatMinutesRemaining(bus.departureMins - istNow.istMinutes)
+              : isFallbackNextTomorrow
+              ? `Tomorrow ${bus.departureTime}`
+              : null;
+
             return (
               <article
                 key={bus.id}
-                className="rsrtc-card p-4 sm:p-6 hover:border-[#D81B60]/35 transition-all"
+                className={`rsrtc-card p-4 sm:p-6 transition-all ${
+                  isHighlightedNext
+                    ? 'border-[#D81B60]/65 ring-1 ring-[#D81B60]/15 shadow-[0_10px_28px_rgba(216,27,96,0.1)]'
+                    : 'hover:border-[#D81B60]/35'
+                }`}
               >
-                {/* Top Row: Category Badge + Depot/Registration + Distance/On-Time */}
+                {/* Top Row: Category Badge + Next Bus Countdown + Depot/Registration + Distance/On-Time */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5 flex-wrap">
+                      {isHighlightedNext && countdownLabel && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-[#D81B60] text-white shadow-xs tabular-nums">
+                          <Timer className="w-3 h-3" />
+                          <span>Next Bus · {countdownLabel}</span>
+                        </span>
+                      )}
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold border ${getCategoryStyle(
                           bus.category
