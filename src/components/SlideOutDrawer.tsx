@@ -96,7 +96,7 @@ export const SlideOutDrawer: React.FC<SlideOutDrawerProps> = ({
       className="fixed inset-0 z-50 flex"
       role="dialog"
       aria-modal="true"
-      aria-label="RSRTC Lifeline navigation drawer"
+      aria-label="QuickBus India navigation drawer"
     >
       {/* Backdrop */}
       <div
@@ -153,7 +153,7 @@ export const SlideOutDrawer: React.FC<SlideOutDrawerProps> = ({
             <Info className="w-4 h-4 text-[#D81B60] shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-bold text-slate-900 tracking-wide">
-                RSRTC Lifeline - TIMETABLE &amp; ROUTE GUIDE
+                QuickBus India - TIMETABLE &amp; ROUTE GUIDE
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
                 Independent Bus Timetable &amp; Route Guide (Not officially affiliated with RSRTC)

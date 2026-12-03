@@ -295,7 +295,7 @@ export const DrawerModals: React.FC<DrawerModalsProps> = ({
                     Timing Update Submitted
                   </h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
-                    Thank you for helping keep RSRTC Lifeline accurate. We will review the updated departure time for{' '}
+                    Thank you for helping keep QuickBus India accurate. We will review the updated departure time for{' '}
                     <strong className="text-slate-800">
                       {getCityById(reportFrom).name} → {getCityById(reportTo).name}
                     </strong>{' '}

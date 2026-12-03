@@ -21,14 +21,14 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   return (
     <header className="sticky top-0 z-40 rsrtc-gradient text-white shadow-[0_4px_20px_rgba(216,27,96,0.25)]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4 sm:gap-8">
+      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Left Zone: Hamburger Menu + Brand Logo */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenDrawer}
             aria-label="Open navigation menu"
-            className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-white/95 hover:bg-white/15 active:scale-95 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-white/95 hover:bg-white/15 active:scale-95 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           >
             <Menu className="w-5 h-5" strokeWidth={2.25} />
           </button>
@@ -36,8 +36,8 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onGoHome}
-            aria-label="RSRTC Lifeline Home"
-            className="flex items-center text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-lg py-1"
+            aria-label="QuickBus India Home"
+            className="flex items-center text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-white rounded-lg py-1 -ml-0.5"
           >
             <BrandLogo size="md" animateBadge />
           </button>
